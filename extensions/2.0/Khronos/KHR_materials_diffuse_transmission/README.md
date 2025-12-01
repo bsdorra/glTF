@@ -426,6 +426,25 @@ When `KHR_materials_diffuse_transmission` is combined with `KHR_materials_volume
   </tr>
 </table>
 
+Specifying the interaction at the volume boundary has a significant impact on the diffuse transmission color. In volumetric materials, the color is effectively evaluated twice - once when entering the volume and again upon exiting. This double evaluation produces a noticeably darker appearance compared to the thin-walled case. While this behavior is physically accurate, we recognize that it can be inconvenient for artists in practical workflows.
+
+To address this, we apply a square-root modifier to the diffuse transmission color texture with volumetric materials.
+
+```
+dielectric_brdf =
+  fresnel_mix(
+    ior = 1.5,
+    base = mix(
+      diffuse_brdf(color = baseColor),
+      diffuse_btdf(color = sqrt(diffuseTransmissionColor)),
+      diffuseTransmission),
+    layer = specular_brdf(α = roughness ^ 2)
+  )
+```
+
+This compensates for the double evaluation, resulting in an observed color that matches the thin-walled diffuse transmission. Additionally, this modification allows for the straightforward reuse of the base color texture as the diffuse transmission color.
+
+
 ## Schema
 
 - [material.KHR_materials_diffuse_transmission.schema.json](schema/material.KHR_materials_diffuse_transmission.schema.json)
